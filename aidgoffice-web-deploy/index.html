@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIDGOffice - 御数智管家</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5;
+        }
+        #app-container { display: flex; height: 100vh; }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 256px;
+            background: #001529;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .logo {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            background: rgba(255,255,255,0.05);
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .menu-section { padding: 16px 0; }
+        .menu-title {
+            padding: 8px 24px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .menu-item {
+            padding: 12px 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+        .menu-item:hover { background: rgba(255,255,255,0.1); }
+        .menu-item.active { background: #0052d9; }
+        .submenu { padding-left: 24px; display: none; }
+        .submenu.open { display: block; }
+        .submenu .menu-item {
+            padding: 10px 24px 10px 16px;
+            font-size: 14px;
+        }
+        
+        /* Main content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            height: 64px;
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+        }
+        .content-area {
+            flex: 1;
+            padding: 24px;
+            overflow: auto;
+        }
+        .page-container { display: none; max-width: 1400px; }
+        .page-container.active { display: block; }
+        
+        /* Cards and Stats */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left;
+            padding: 16px;
+            font-weight: 600;
+            border-bottom: 1px solid #f0f0f0;
+            background: #fafafa;
+            color: #666;
+        }
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #f5f5f5;
+            color: #333;
+        }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .tag.success { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+        .tag.warning { background: #fffbe6; color: #faad14; border: 1px solid #ffe58f; }
+        .tag.error { background: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
+        .tag.blue { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+        
+        /* Knowledge Base */
+        .kb-search {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        .search-input {
+            width: 100%;
+            max-width: 600px;
+            padding: 12px 16px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .kb-results {
+            display: grid;
+            gap: 16px;
+        }
+        .kb-result-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        .kb-result-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0052d9;
+            margin-bottom: 8px;
+        }
+        .kb-result-desc {
+            color: #4e5969;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <div class="sidebar">
+            <div class="logo">AIDGOffice</div>
+            
+            <nav class="menu-section">
+                <div class="menu-title">御数智管家</div>
+                <div class="menu-item" onclick="showPage('data-resource')">数据资源服务</div>
+                <div class="menu-item" onclick="showPage('data-architecture')">数据架构服务</div>
+                <div class="menu-item" onclick="showPage('data-security')">数据安全服务</div>
+                <div class="menu-item" onclick="showPage('data-quality')">数据质量服务</div>
+                <div class="menu-item" onclick="showPage('data-standard')">数据标准服务</div>
+                <div class="menu-item" onclick="showPage('intelligent-modeling')">智能数据建模</div>
+                <div class="menu-item" onclick="showPage('model-management')">模型管理</div>
+            </nav>
+            
+            <nav class="menu-section">
+                <div class="menu-title">智能知识工厂</div>
+                <div class="menu-item" onclick="toggleSubmenu(this)">
+                    <span>领域知识中心</span>
+                    <span style="font-size:12px;">▼</span>
+                </div>
+                <div class="submenu open">
+                    <div class="menu-item" onclick="showPage('doc-preprocess')">文档预处理</div>
+                    <div class="menu-item active" onclick="showPage('knowledge-base')">知识中心</div>
+                    <div class="menu-item" onclick="showPage('logic-extractor')">逻辑萃取中心</div>
+                    <div class="menu-item" onclick="showPage('graph-visualization')">图谱可视化</div>
+                </div>
+                
+                <div class="menu-item" onclick="toggleSubmenu(this)">
+                    <span>本体管理中心</span>
+                    <span style="font-size:12px;">▼</span>
+                </div>
+                <div class="submenu open">
+                    <div class="menu-item" onclick="showPage('ontology-modeler')">本体建模器</div>
+                    <div class="menu-item" onclick="showPage('asset-ontology')">资产本体升维图</div>
+                    <div class="menu-item" onclick="showPage('evolution-approval')">演进审批中心</div>
+                </div>
+                
+                <div class="menu-item" onclick="showPage('quality-evaluation')">质量评价中心</div>
+                <div class="menu-item" onclick="showPage('business-insight')">业务洞察中心</div>
+                <div class="menu-item" onclick="showPage('action-execution')">行动执行中心</div>
+            </nav>
+        </div>
+        
+        <div class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h2 id="page-header-title">知识中心</h2>
+                </div>
+                <div class="header-right">
+                    <span>管理员</span>
+                </div>
+            </header>
+            
+            <main class="content-area">
+                
+                <!-- 知识中心 -->
+                <div class="page-container active" id="knowledge-base-page">
+                    <div class="kb-search">
+                        <input type="text" class="search-input" placeholder="搜索知识...">
+                    </div>
+                    <div class="kb-results">
+                        <div class="kb-result-item">
+                            <div class="kb-result-title">数据治理最佳实践指南</div>
+                            <div class="kb-result-desc">本文档详细介绍了企业数据治理的最佳实践，包括数据质量、数据安全和数据生命周期管理等多个方面。</div>
+                            <div class="kb-result-meta">
+                                <span class="tag blue">数据治理</span>
+                            </div>
+                        </div>
+                        <div class="kb-result-item">
+                            <div class="kb-result-title">本体建模规范手册</div>
+                            <div class="kb-result-desc">详细的本体建模规范说明，包含实体关系定义、属性设计和实例化的完整流程。</div>
+                            <div class="kb-result-meta">
+                                <span class="tag blue">知识工程</span>
+                            </div>
+                        </div>
+                        <div class="kb-result-item">
+                            <div class="kb-result-title">智能数据服务架构设计</div>
+                            <div class="kb-result-desc">智能数据服务的架构设计文档，包含服务注册、服务发现和数据API的最佳实践。</div>
+                            <div class="kb-result-meta">
+                                <span class="tag blue">系统架构</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 数据资源服务 -->
+                <div class="page-container" id="data-resource-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">1234</div>
+                            <div class="stat-label">数据资源总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">1100</div>
+                            <div class="stat-label">在线资源</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">256GB</div>
+                            <div class="stat-label">总数据量</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">2847</div>
+                            <div class="stat-label">今日访问</div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>资源名称</th>
+                                    <th>类型</th>
+                                    <th>状态</th>
+                                    <th>更新时间</th>
+                                    <th>使用率</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>客户基础信息库</td>
+                                    <td>结构化数据</td>
+                                    <td><span class="tag success">在线</span></td>
+                                    <td>2024-01-15</td>
+                                    <td>85%</td>
+                                </tr>
+                                <tr>
+                                    <td>订单交易数据</td>
+                                    <td>结构化数据</td>
+                                    <td><span class="tag success">在线</span></td>
+                                    <td>2024-01-15</td>
+                                    <td>92%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- 数据架构服务 -->
+                <div class="page-container" id="data-architecture-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">42</div>
+                            <div class="stat-label">架构模型总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">35</div>
+                            <div class="stat-label">生效模型</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">草稿模型</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">8</div>
+                            <div class="stat-label">本月更新</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🏗️</div>
+                        <div>数据架构可视化区域</div>
+                    </div>
+                </div>
+                
+                <!-- 数据安全服务 -->
+                <div class="page-container" id="data-security-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">安全等级</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">892</div>
+                            <div class="stat-label">权限规则</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">12K+</div>
+                            <div class="stat-label">今日日志</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">98.5%</div>
+                            <div class="stat-label">安全评分</div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>事件ID</th>
+                                    <th>事件类型</th>
+                                    <th>严重程度</th>
+                                    <th>发生时间</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>SEC001</td>
+                                    <td>异常访问</td>
+                                    <td><span class="tag error">高危</span></td>
+                                    <td>2024-01-15 14:23</td>
+                                    <td><span class="tag warning">处理中</span></td>
+                                </tr>
+                                <tr>
+                                    <td>SEC002</td>
+                                    <td>权限变更</td>
+                                    <td><span class="tag warning">中危</span></td>
+                                    <td>2024-01-15 12:15</td>
+                                    <td><span class="tag success">已解决</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- 其他页面的占位符 -->
+                <div class="page-container" id="data-quality-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">92.5%</div>
+                            <div class="stat-label">平均质量评分</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">345</div>
+                            <div class="stat-label">质量规则</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">报告模板</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">156</div>
+                            <div class="stat-label">本月检查</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">✅</div>
+                        <div>数据质量监控仪表盘</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="data-standard-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">2345</div>
+                            <div class="stat-label">数据元</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">567</div>
+                            <div class="stat-label">代码集</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">89</div>
+                            <div class="stat-label">映射关系</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">45</div>
+                            <div class="stat-label">标准版本</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">📋</div>
+                        <div>数据标准管理页面</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="intelligent-modeling-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">78%</div>
+                            <div class="stat-label">识别准确率</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">45</div>
+                            <div class="stat-label">推荐模板</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">8</div>
+                            <div class="stat-label">评估维度</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">28</div>
+                            <div class="stat-label">建模任务</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🤖</div>
+                        <div>智能建模工作台</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="model-management-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">123</div>
+                            <div class="stat-label">模型总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">456</div>
+                            <div class="stat-label">版本数量</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">67</div>
+                            <div class="stat-label">在线模型</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">89.5%</div>
+                            <div class="stat-label">平均准确率</div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>模型名称</th>
+                                    <th>类型</th>
+                                    <th>版本</th>
+                                    <th>状态</th>
+                                    <th>准确率</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>客户分类模型</td>
+                                    <td>机器学习</td>
+                                    <td>v2.1</td>
+                                    <td><span class="tag success">在线</span></td>
+                                    <td>94.2%</td>
+                                </tr>
+                                <tr>
+                                    <td>风险预测模型</td>
+                                    <td>深度学习</td>
+                                    <td>v1.5</td>
+                                    <td><span class="tag success">在线</span></td>
+                                    <td>89.7%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="doc-preprocess-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">15</div>
+                            <div class="stat-label">支持格式</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">2.3K</div>
+                            <div class="stat-label">已处理文档</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">8</div>
+                            <div class="stat-label">嵌入模型</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">98.5%</div>
+                            <div class="stat-label">处理成功率</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">📄</div>
+                        <div>文档上传与处理区域</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="logic-extractor-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">1234</div>
+                            <div class="stat-label">已提取规则</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">5678</div>
+                            <div class="stat-label">实体数量</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">8901</div>
+                            <div class="stat-label">关系数量</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">85.6%</div>
+                            <div class="stat-label">提取准确率</div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>任务ID</th>
+                                    <th>文档名称</th>
+                                    <th>状态</th>
+                                    <th>进度</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>T001</td>
+                                    <td>企业数据治理规范V2.0</td>
+                                    <td><span class="tag success">已完成</span></td>
+                                    <td>100%</td>
+                                </tr>
+                                <tr>
+                                    <td>T002</td>
+                                    <td>业务规则手册V1.0</td>
+                                    <td><span class="tag warning">处理中</span></td>
+                                    <td>65%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="graph-visualization-page">
+                    <div style="background:#0f172a; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🔗</div>
+                        <div>知识图谱可视化区域</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="ontology-modeler-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">234</div>
+                            <div class="stat-label">实体类型</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">567</div>
+                            <div class="stat-label">关系类型</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">15680</div>
+                            <div class="stat-label">实体实例</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">v2.1</div>
+                            <div class="stat-label">当前版本</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🧬</div>
+                        <div>本体建模画布</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="asset-ontology-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">42</div>
+                            <div class="stat-label">实体类型数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">86</div>
+                            <div class="stat-label">关系类型数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">15680</div>
+                            <div class="stat-label">实体实例数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">v2.1</div>
+                            <div class="stat-label">版本号</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🌐</div>
+                        <div>资产本体升维图谱可视化区域</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="evolution-approval-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">待审批</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">456</div>
+                            <div class="stat-label">已通过</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">23</div>
+                            <div class="stat-label">已拒绝</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">98.2%</div>
+                            <div class="stat-label">通过率</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">✅</div>
+                        <div>演进审批流程管理</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="quality-evaluation-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">78.8</div>
+                            <div class="stat-label">平均质量分</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">优秀知识库</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">需优化</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">35</div>
+                            <div class="stat-label">本月评估</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🎯</div>
+                        <div>质量评估仪表盘</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="business-insight-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">今日新洞察</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">高优先级</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">156</div>
+                            <div class="stat-label">已采纳</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">89.5%</div>
+                            <div class="stat-label">洞察准确率</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">💡</div>
+                        <div>业务洞察中心</div>
+                    </div>
+                </div>
+                
+                <div class="page-container" id="action-execution-page">
+                    <div class="card-grid">
+                        <div class="stat-card">
+                            <div class="stat-value">89</div>
+                            <div class="stat-label">执行任务</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">78</div>
+                            <div class="stat-label">已完成</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">11</div>
+                            <div class="stat-label">执行中</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">95.2%</div>
+                            <div class="stat-label">成功率</div>
+                        </div>
+                    </div>
+                    <div style="background:white; padding:60px; border-radius:8px; text-align:center; color:#888;">
+                        <div style="font-size:48px; margin-bottom:16px;">🚀</div>
+                        <div>行动执行中心</div>
+                    </div>
+                </div>
+                
+            </main>
+        </div>
+    </div>
+    
+    <script>
+        const pageTitles = {
+            'knowledge-base': '知识中心',
+            'data-resource': '数据资源服务',
+            'data-architecture': '数据架构服务',
+            'data-security': '数据安全服务',
+            'data-quality': '数据质量服务',
+            'data-standard': '数据标准服务',
+            'intelligent-modeling': '智能数据建模',
+            'model-management': '模型管理',
+            'doc-preprocess': '文档预处理',
+            'logic-extractor': '逻辑萃取中心',
+            'graph-visualization': '图谱可视化',
+            'ontology-modeler': '本体建模器',
+            'asset-ontology': '资产本体升维图',
+            'evolution-approval': '演进审批中心',
+            'quality-evaluation': '质量评价中心',
+            'business-insight': '业务洞察中心',
+            'action-execution': '行动执行中心'
+        };
+        
+        function showPage(pageId) {
+            document.querySelectorAll('.page-container').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            
+            const page = document.getElementById(pageId + '-page');
+            if (page) page.classList.add('active');
+            
+            const title = document.getElementById('page-header-title');
+            if (title) title.textContent = pageTitles[pageId] || pageId;
+            
+            event.target.closest('.menu-item').classList.add('active');
+        }
+        
+        function toggleSubmenu(el) {
+            const submenu = el.nextElementSibling;
+            if (submenu && submenu.classList.contains('submenu')) {
+                submenu.classList.toggle('open');
+            }
+        }
+    </script>
+</body>
+</html>
